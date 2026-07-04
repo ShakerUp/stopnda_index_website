@@ -201,16 +201,39 @@ async def get_bitget_live_data(symbol: str):
     used_points = len(values_percent)
     last_value = values_percent[-1]
 
-    current_avg_percent = sum(values_percent) / used_points
+    # --- Текущее среднее: взвешенное, как в Binance ---
+    if interval_hours <= 1:
+        current_avg_percent = sum(values_percent) / used_points
+    else:
+        weighted_sum = 0.0
+        weights_sum = 0.0
+        for i, value in enumerate(values_percent, start=1):
+            weighted_sum += i * value
+            weights_sum += i
+        current_avg_percent = weighted_sum / weights_sum
 
+    # --- Прогнозное среднее: взвешенное, как в Binance ---
     if used_points >= expected_total_points:
         projected_avg_percent = current_avg_percent
     else:
-        total_sum = sum(values_percent) + (
-            expected_total_points - used_points
-        ) * last_value
+        if interval_hours <= 1:
+            total_sum = sum(values_percent) + (
+                expected_total_points - used_points
+            ) * last_value
+            projected_avg_percent = total_sum / expected_total_points
+        else:
+            weighted_sum = 0.0
+            weights_sum = 0.0
 
-        projected_avg_percent = total_sum / expected_total_points
+            for i, value in enumerate(values_percent, start=1):
+                weighted_sum += i * value
+                weights_sum += i
+
+            for i in range(used_points + 1, expected_total_points + 1):
+                weighted_sum += i * last_value
+                weights_sum += i
+
+            projected_avg_percent = weighted_sum / weights_sum
 
     projected_funding_percent = calc_funding_from_premium(
         projected_avg_percent,
@@ -231,16 +254,31 @@ async def get_bitget_live_data(symbol: str):
 
     points_left = expected_total_points - used_points
 
-    if points_left > 0:
+    # --- Required deviation: взвешенная формула, как в Binance ---
+    if points_left <= 0:
+        req_dev_str = "0.000000% (Цикл завершен)"
+    elif interval_hours <= 1:
         current_sum = sum(values_percent)
-
         required_deviation_percent = (
             target_avg_percent * expected_total_points - current_sum
         ) / points_left
-
         req_dev_str = f"{required_deviation_percent:.6f}%"
     else:
-        req_dev_str = "0.000000% (Цикл завершен)"
+        known_weighted_sum = 0.0
+        for i, value in enumerate(values_percent, start=1):
+            known_weighted_sum += i * value
+
+        total_weights_sum = expected_total_points * (expected_total_points + 1) / 2
+
+        remaining_weights_sum = 0.0
+        for i in range(used_points + 1, expected_total_points + 1):
+            remaining_weights_sum += i
+
+        required_deviation_percent = (
+            target_avg_percent * total_weights_sum - known_weighted_sum
+        ) / remaining_weights_sum
+
+        req_dev_str = f"{required_deviation_percent:.6f}%"
 
     return {
         "symbol": s,
