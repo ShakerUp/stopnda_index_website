@@ -208,6 +208,9 @@ function render() {
     if (calendar.binance_count) messages.push(`Binance: ${calendar.binance_count} выплат`);
     if (calendar.binance_failures) messages.push(`Binance не ответил по ${calendar.binance_failures} тикерам`);
     if (sources["Binance CSV"] === "unavailable") messages.push("Не удалось прочитать импорт Binance");
+    if (sources.Finviz === "unavailable") messages.push("Рыночный календарь США недоступен");
+    if (calendar.finviz_failures) messages.push(`Рыночный календарь США неполон за ${calendar.finviz_failures} дн.`);
+    if (sources["Расписание iShares"] === "unavailable") messages.push("Расписание iShares недоступно");
     if (calendar.announcements_count && !calendar.watchlist_size
         && sources["Massive"] !== "live" && sources["Twelve Data"] !== "live") {
       messages.push("Показаны объявления и расписания эмитентов");
@@ -232,7 +235,11 @@ function render() {
     const number = element("time", String(day.getDate()), "day-number");
     number.dateTime = key;
     cell.append(number);
-    const events = grouped.get(key) || [];
+    const events = (grouped.get(key) || []).sort((a, b) => (
+      Number(b.instruments.length > 0) - Number(a.instruments.length > 0)
+      || Number(b.amount != null) - Number(a.amount != null)
+      || a.ticker.localeCompare(b.ticker)
+    ));
     for (const event of events.slice(0, 3)) {
       const button = element("button", "", `event-chip ${event.asset_type}`);
       button.type = "button";

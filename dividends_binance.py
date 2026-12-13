@@ -14,6 +14,14 @@ CALENDAR_URL = "https://www.binance.com/en/stocks/calendar"
 CORPORATE_ACTIONS_URL = "https://www.binance.com/bapi/equity/v1/public/equity/corporate-actions"
 LOGGER = logging.getLogger(__name__)
 
+# Binance lists these underlying-to-token mappings in its 11 December 2026 bStocks notice.
+# The notice's token snapshot time is not used as the equity's ex-date.
+BSTOCKS = {
+    "ARTY": "ARTYB", "CRM": "CRMB", "EWJ": "EWJB", "EWT": "EWTB", "EWY": "EWYB",
+    "EWZ": "EWZB", "EWZS": "EWZSB", "IGV": "IGVB", "IWM": "IWMB", "META": "METAB",
+    "SOXX": "SOXXB", "SPY": "SPYB",
+}
+
 
 def fetch_binance_dividends(instrument):
     ticker = instrument["ticker"]

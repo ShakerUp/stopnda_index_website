@@ -11,6 +11,11 @@ T,T,XNYS,NYSE,США,US,stock,AT&T
 ORCL,ORCL,XNYS,NYSE,США,US,stock,Oracle
 ARTY,ARTY,ARCX,NYSE Arca,США,US,etf,iShares Future AI & Tech ETF
 EWT,EWT,ARCX,NYSE Arca,США,US,etf,iShares MSCI Taiwan ETF
+EWY,EWY,ARCX,NYSE Arca,США,US,etf,iShares MSCI South Korea ETF
+EWZ,EWZ,ARCX,NYSE Arca,США,US,etf,iShares MSCI Brazil ETF
+EWJ,EWJ,ARCX,NYSE Arca,США,US,etf,iShares MSCI Japan ETF
+IWM,IWM,ARCX,NYSE Arca,США,US,etf,iShares Russell 2000 ETF
+SOXX,SOXX,XNAS,Nasdaq,США,US,etf,iShares Semiconductor ETF
 URNM,URNM,ARCX,NYSE Arca,США,US,etf,Sprott Uranium Miners ETF
 KWEB,KWEB,XNYS,NYSE,США,US,etf,KraneShares CSI China Internet ETF
 GDX,GDX,ARCX,NYSE Arca,США,US,etf,VanEck Gold Miners ETF

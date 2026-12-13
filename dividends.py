@@ -9,8 +9,9 @@ from datetime import date, timedelta
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-from dividends_binance import SOURCE as BINANCE_SOURCE, fetch_binance_calendar
+from dividends_binance import BSTOCKS, SOURCE as BINANCE_SOURCE, fetch_binance_calendar
 from dividends_free import fetch_yahoo_calendar, read_announcements, read_binance_calendar, yahoo_enabled
+from dividends_market import FINVIZ, ISHARES, fetch_finviz_calendar, read_ishares_schedule
 
 
 MASSIVE = "https://api.massive.com"
@@ -90,6 +91,7 @@ dividend_cache = FeedCache(1800, max_entries=18)
 world_dividend_cache = FeedCache(1800, max_entries=18)
 yahoo_dividend_cache = FeedCache(1800, max_entries=6)
 binance_dividend_cache = FeedCache(3600)
+finviz_dividend_cache = FeedCache(3600, max_entries=12)
 world_reference_caches = {path: FeedCache(43200) for path in ("/stocks", "/etf")}
 ticker_cache = FeedCache(43200)
 exchange_caches = {name: FeedCache(3600) for name in EXCHANGES}
@@ -294,7 +296,8 @@ def build_events(rows, tickers, world_reference, instruments, start, end):
     seen = set()
     start_key, end_key = start.isoformat(), end.isoformat()
     source_priority = {"Объявление эмитента": 0, BINANCE_SOURCE: 1, "Massive": 2,
-                       "Twelve Data": 3, "Binance CSV": 4, "Yahoo Finance": 5}
+                       "Twelve Data": 3, "Binance CSV": 4, "Yahoo Finance": 5,
+                       FINVIZ: 6, ISHARES: 7}
     chosen_sources = {}
     official_dates = defaultdict(set)
     for row in rows:
@@ -370,13 +373,18 @@ async def load_calendar(start: date, end: date):
         providers["Twelve Data"] = world_dividend_cache.get(
             (start, end), lambda: fetch_world_dividends(start, end, world_key)
         )
-    binance_result, *paid = await asyncio.gather(
-        binance_dividend_cache.get("calendar", fetch_binance_calendar), *providers.values()
+    binance_result, finviz_result, *paid = await asyncio.gather(
+        binance_dividend_cache.get("calendar", fetch_binance_calendar),
+        finviz_dividend_cache.get((start, end), lambda: fetch_finviz_calendar(start, end)),
+        *providers.values(),
     )
     binance_calendar, binance_status = binance_result
     binance_rows, binance_failures = binance_calendar or ([], 0)
     responses = dict(zip(providers, paid))
     rows = [row for result, _ in responses.values() for row in result or ()]
+    finviz_calendar, finviz_status = finviz_result
+    finviz_rows, finviz_failures = finviz_calendar or ([], 0)
+    rows.extend(finviz_rows)
     source_status = {name: responses.get(name, (None, "disabled"))[1] for name in ("Massive", "Twelve Data")}
     yahoo, yahoo_status = None, "disabled"
     if yahoo_enabled() and source_status["Twelve Data"] != "live":
@@ -385,6 +393,7 @@ async def load_calendar(start: date, end: date):
         )
     source_status["Yahoo Finance"] = yahoo_status
     source_status[BINANCE_SOURCE] = binance_status
+    source_status[FINVIZ] = finviz_status
     yahoo_rows, closes, unavailable_symbols, unavailable_schedules, watchlist_size = yahoo or ([], {}, [], [], 0)
     rows.extend(yahoo_rows)
     for row in binance_rows:
@@ -398,6 +407,12 @@ async def load_calendar(start: date, end: date):
     source_status["Объявления эмитентов"] = "unavailable" if announcements is None else "live"
     rows.extend(announcements or ())
     try:
+        ishares = await asyncio.to_thread(read_ishares_schedule, start, end)
+    except REQUEST_ERRORS:
+        ishares = None
+    source_status[ISHARES] = "unavailable" if ishares is None else "live"
+    rows.extend(ishares or ())
+    try:
         binance_events = await asyncio.to_thread(read_binance_calendar, start, end, closes)
     except REQUEST_ERRORS:
         binance_events = None
@@ -405,7 +420,7 @@ async def load_calendar(start: date, end: date):
         "unavailable" if binance_events is None else "live" if binance_events else "disabled"
     )
     rows.extend(binance_events or ())
-    if (yahoo is None and binance_calendar is None and not rows
+    if (yahoo is None and binance_calendar is None and finviz_calendar is None and not rows
             and all(result is None for result, _ in responses.values())):
         raise DividendDataUnavailable(
             "Не удалось получить события с Binance или из других источников за этот период."
@@ -432,8 +447,11 @@ async def load_calendar(start: date, end: date):
         exchange_status[name] = status
         for region, ticker, symbol, kind in sorted(set(pairs or [])):
             instruments[listing_key(region, ticker)].append({"exchange": name, "symbol": symbol, "kind": kind})
+    for ticker, symbol in BSTOCKS.items():
+        instruments[listing_key("US", ticker)].append({"exchange": "Binance", "symbol": symbol, "kind": "bStock"})
+    events = build_events(rows, tickers or {}, world_reference, instruments, start, end)
     return {
-        "events": build_events(rows, tickers or {}, world_reference, instruments, start, end),
+        "events": events,
         "source_status": source_status, "ticker_status": ticker_status,
         "world_reference_status": world_reference_status, "exchange_status": exchange_status,
         "watchlist_size": watchlist_size, "unavailable_symbols": unavailable_symbols,
@@ -442,4 +460,5 @@ async def load_calendar(start: date, end: date):
         "binance_count": sum(start.isoformat() <= event["ex_dividend_date"] <= end.isoformat()
                              for event in binance_rows),
         "binance_failures": binance_failures,
+        "finviz_failures": finviz_failures,
     }

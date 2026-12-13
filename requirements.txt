@@ -5,3 +5,4 @@ python-dotenv
 requests
 uvicorn
 yfinance>=0.2.65,<2
+beautifulsoup4
