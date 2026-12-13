@@ -6,7 +6,7 @@
   <title>Дивидендный календарь · Index Calc</title>
   <link rel="icon" href="/static/icon.png">
   <link rel="stylesheet" href="/static/dividends.css">
-  <script defer src="/static/dividends.js?v=6"></script>
+  <script defer src="/static/dividends.js?v=7"></script>
 </head>
 <body class="dividend-page">
   {% include "site_nav.html" %}
@@ -14,7 +14,7 @@
     <header class="dividend-heading">
       <div>
         <h1>Дивидендный календарь</h1>
-        <p>Экс-дивидендные даты акций, ETF и других бумаг</p>
+        <p>Экс-даты акций и ETF, доступных на фьючерсах</p>
       </div>
       <div class="month-controls">
         <button id="previous" type="button" aria-label="Предыдущий месяц">‹</button>
@@ -37,8 +37,8 @@
           <select id="market" aria-label="Рынок листинга">
             <option value="">Все рынки листинга</option>
           </select>
-          <select id="exchange" aria-label="Криптобиржа">
-            <option value="">Все криптобиржи</option>
+          <select id="exchange" aria-label="Фьючерсная биржа">
+            <option value="">Все фьючерсные биржи</option>
             {% for exchange in exchanges %}
             <option>{{ exchange }}</option>
             {% endfor %}
@@ -57,7 +57,7 @@
       </div>
       <footer class="calendar-note">
         Процент показывает долю одной выплаты от цены бумаги.
-        Криптобиржи показывают связанные инструменты.
+        На карточках указаны фьючерсные контракты на базовую бумагу.
         <span>Источники:
           <a href="https://twelvedata.com/docs/fundamentals/dividends-calendar">Twelve Data</a>
           · <a href="https://massive.com/docs/rest/stocks/corporate-actions/dividends">Massive</a>

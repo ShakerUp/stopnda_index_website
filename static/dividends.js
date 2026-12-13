@@ -191,7 +191,8 @@ function render() {
 
   const messages = [statusMessage];
   if (calendar) {
-    messages.push(visible ? `${visible} событий за месяц` : "За этот месяц событий по выбранным фильтрам нет");
+    messages.push(visible ? `${visible} событий по бумагам с фьючерсами за месяц` :
+      "По доступным каталогам нет событий для бумаг с фьючерсами");
     const limited = Object.entries(calendar.exchange_status).filter(([, state]) => state !== "live");
     if (limited.length) {
       messages.push(`Каталоги бирж недоступны или из кеша: ${limited.map(([name]) => name).join(", ")}`);

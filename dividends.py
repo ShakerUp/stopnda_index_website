@@ -3,13 +3,14 @@ import csv
 import json
 import math
 import os
+import re
 import time
 from collections import defaultdict
 from datetime import date, timedelta
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-from dividends_binance import BSTOCKS, SOURCE as BINANCE_SOURCE, fetch_binance_calendar
+from dividends_binance import SOURCE as BINANCE_SOURCE, fetch_binance_calendar
 from dividends_free import fetch_yahoo_calendar, read_announcements, read_binance_calendar, yahoo_enabled
 from dividends_market import FINVIZ, ISHARES, fetch_finviz_calendar, read_ishares_schedule
 
@@ -23,6 +24,13 @@ REGION_BY_MIC = {
     **dict.fromkeys(US_MICS, "US"),
     "XKRX": "KR", "XKOS": "KR", "XKON": "KR", "XHKG": "HK",
     "XJPX": "JP", "XTKS": "JP", "XSHG": "CN", "XSHE": "CN", "XTAI": "TW",
+    "XNSE": "IN", "XBOM": "IN", "XTSE": "CA", "XLON": "GB", "XPAR": "FR",
+    "XETR": "DE", "XASX": "AU", "XSES": "SG",
+}
+FUTURES_ALIASES = {
+    ("KR", "SAMSUNG"): "005930", ("KR", "SKHYNIX"): "000660", ("KR", "HYUNDAI"): "005380",
+    ("KR", "KODEX200"): "069500", ("HK", "TENCENT"): "00700", ("HK", "XIAOMI"): "01810",
+    ("JP", "TOYOTA"): "7203",
 }
 STOCK_TYPES = {"common stock", "preferred stock", "reit", "american depositary receipt",
                "global depositary receipt", "depositary receipt"}
@@ -194,6 +202,21 @@ def listing_key(region, ticker):
     return region, ticker.upper()
 
 
+def futures_ticker(region, base, isin=None):
+    base = base.upper()
+    if region == "KR" and isin and re.fullmatch(r"KR7[0-9A-Z]{6}[0-9]{3}", isin):
+        return isin[3:9]
+    if region == "HK":
+        numeric = re.fullmatch(r"(?:HK)?(\d{1,5})(?:HKD)?", base)
+        if numeric:
+            return numeric.group(1).zfill(5)
+        if (region, base.removesuffix("HKD")) in FUTURES_ALIASES:
+            return FUTURES_ALIASES[(region, base.removesuffix("HKD"))]
+    if region == "JP" and re.fullmatch(r"\d{4}T", base):
+        return base[:-1]
+    return FUTURES_ALIASES.get((region, base), base)
+
+
 def fetch_tickers():
     url = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt"
     with urlopen(url, timeout=7) as response:
@@ -228,7 +251,8 @@ def fetch_binance():
     regions = {"EQUITY": "US", "ETF": "US", "HK_EQUITY": "HK",
                "KR_EQUITY": "KR", "CN_EQUITY": "CN", "TW_EQUITY": "TW"}
     return [
-        (regions[row["underlyingType"]], row["baseAsset"], row["symbol"], "Бессрочный фьючерс")
+        (regions[row["underlyingType"]], futures_ticker(regions[row["underlyingType"]], row["baseAsset"]),
+         row["symbol"], "Бессрочный фьючерс")
         for row in rows
         if row.get("status") == "TRADING" and row.get("contractType") == "TRADIFI_PERPETUAL"
         and row.get("underlyingType") in regions
@@ -236,15 +260,16 @@ def fetch_binance():
 
 
 def fetch_gate():
-    url = "https://api.gateio.ws/api/v4/stock/symbols"
-    for page in range(1, 21):
-        data = get_json(url, {"page": page, "page_size": 500})["data"]
-        for row in data["list"]:
-            if row.get("exchange") and row.get("asset_type") in {"STOCK", "ETF"}:
-                yield row["exchange"].upper(), row["symbol"], row["symbol"], "Акции и ETF"
-        if page >= data["total_page"]:
-            return
-    raise ValueError("Gate pagination limit exceeded")
+    rows = get_json("https://api.gateio.ws/api/v4/futures/usdt/contracts")
+    if not isinstance(rows, list) or not any("contract_type" in row for row in rows):
+        raise ValueError("Gate futures catalog unavailable")
+    return [
+        ("", row["name"].removesuffix("_USDT"), row["name"], "Бессрочный фьючерс")
+        for row in rows
+        if row.get("contract_type") in {"stocks", "stock", "etf"}
+        and not row.get("in_delisting") and row.get("status") == "trading"
+        and row["name"].endswith("_USDT")
+    ]
 
 
 def fetch_okx():
@@ -252,7 +277,7 @@ def fetch_okx():
     if rows["code"] != "0":
         raise ValueError("OKX returned an error")
     return [
-        ("US", row["instId"].split("-")[0], row["instId"], "Бессрочный своп")
+        ("", row["instId"].split("-")[0], row["instId"], "Бессрочный своп")
         for row in rows["data"]
         if str(row.get("instCategory")) == "3" and row.get("state") == "live"
     ]
@@ -264,9 +289,11 @@ def fetch_bitget():
     if rows["code"] != "00000":
         raise ValueError("Bitget returned an error")
     return [
-        ("US", row["baseCoin"], row["symbol"], "Фьючерс")
+        (row["marketRegion"], futures_ticker(row["marketRegion"], row["baseCoin"], row.get("isin")),
+         row["symbol"], "Фьючерс")
         for row in rows["data"]
-        if row.get("symbolType") == "stock" and row.get("status") in {"online", "limit_open", "limit_close"}
+        if (row.get("instrumentType") or row.get("symbolType", "")).lower() in {"stock", "etf"}
+        and row.get("marketRegion") and row.get("status") == "online"
     ]
 
 
@@ -279,7 +306,8 @@ def fetch_bybit():
             raise ValueError("Bybit returned an error")
         data = payload["result"]
         for row in data["list"]:
-            if row.get("marketRegion") and row.get("underlyingTicker"):
+            if (row.get("symbolType", "").lower() in {"stock", "etf"}
+                    and row.get("marketRegion") and row.get("underlyingTicker")):
                 yield row["marketRegion"], row["underlyingTicker"], row["symbol"], "Бессрочный фьючерс"
         cursor = data.get("nextPageCursor")
         if not cursor:
@@ -319,6 +347,9 @@ def build_events(rows, tickers, world_reference, instruments, start, end):
         mic = row.get("mic")
         region = event_region(row)
         listing = ("US" if region == "US" else mic or row.get("market"), ticker)
+        contracts = instruments.get(listing_key(region, ticker)) if region else None
+        if not contracts:
+            continue
         if row.get("date_status") in {"estimated", "conditional"}:
             window = 3 if row["date_status"] == "estimated" else 1
             forecast_date = date.fromisoformat(ex_date)
@@ -354,13 +385,38 @@ def build_events(rows, tickers, world_reference, instruments, start, end):
             "source": source, "source_url": row.get("source_url"), "scheduled": bool(row.get("scheduled")),
             "date_status": row.get("date_status"),
             "reference_close": row.get("reference_close"),
-            "instruments": instruments.get(listing_key(region, ticker), []) if region else [],
+            "instruments": contracts,
         })
     return sorted(events, key=lambda event: (event["ex_date"], event["ticker"], event["market"] or ""))
 
 
 def event_region(row):
     return row.get("region") or ("US" if row.get("source", "Massive") == "Massive" else REGION_BY_MIC.get(row.get("mic")))
+
+
+def match_futures(listings, us_tickers):
+    identities = defaultdict(set)
+    for (region, base), ticker in FUTURES_ALIASES.items():
+        identities[base].add(listing_key(region, ticker))
+    for pairs, _ in listings:
+        for region, ticker, symbol, _ in pairs or ():
+            if region:
+                base = symbol.replace("-", "").replace("_", "").removesuffix("USDT")
+                identities[base].add(listing_key(region, ticker))
+    instruments = defaultdict(list)
+    for name, (pairs, _) in zip(EXCHANGES, listings):
+        for region, ticker, symbol, kind in sorted(set(pairs or ())):
+            if region:
+                key = listing_key(region, ticker)
+            else:
+                candidates = set(identities[ticker])
+                if ticker in us_tickers:
+                    candidates.add(listing_key("US", ticker))
+                if len(candidates) != 1:
+                    continue
+                key = next(iter(candidates))
+            instruments[key].append({"exchange": name, "symbol": symbol, "kind": kind})
+    return instruments
 
 
 async def load_calendar(start: date, end: date):
@@ -441,14 +497,8 @@ async def load_calendar(start: date, end: date):
             world_reference.update(catalog or {})
             world_reference_status[path] = status
     tickers, ticker_status = reference
-    instruments = defaultdict(list)
-    exchange_status = {}
-    for name, (pairs, status) in zip(EXCHANGES, listings):
-        exchange_status[name] = status
-        for region, ticker, symbol, kind in sorted(set(pairs or [])):
-            instruments[listing_key(region, ticker)].append({"exchange": name, "symbol": symbol, "kind": kind})
-    for ticker, symbol in BSTOCKS.items():
-        instruments[listing_key("US", ticker)].append({"exchange": "Binance", "symbol": symbol, "kind": "bStock"})
+    exchange_status = {name: status for name, (_, status) in zip(EXCHANGES, listings)}
+    instruments = match_futures(listings, tickers or {})
     events = build_events(rows, tickers or {}, world_reference, instruments, start, end)
     return {
         "events": events,
@@ -457,8 +507,7 @@ async def load_calendar(start: date, end: date):
         "watchlist_size": watchlist_size, "unavailable_symbols": unavailable_symbols,
         "unavailable_schedules": unavailable_schedules,
         "announcements_count": len(announcements or ()),
-        "binance_count": sum(start.isoformat() <= event["ex_dividend_date"] <= end.isoformat()
-                             for event in binance_rows),
+        "binance_count": sum(event["source"] == BINANCE_SOURCE for event in events),
         "binance_failures": binance_failures,
         "finviz_failures": finviz_failures,
     }
