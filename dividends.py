@@ -5,7 +5,7 @@ import math
 import os
 import time
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
@@ -296,8 +296,16 @@ def build_events(rows, tickers, world_reference, instruments, start, end):
     source_priority = {"Объявление эмитента": 0, BINANCE_SOURCE: 1, "Massive": 2,
                        "Twelve Data": 3, "Binance CSV": 4, "Yahoo Finance": 5}
     chosen_sources = {}
+    official_dates = defaultdict(set)
+    for row in rows:
+        if row.get("date_status") or not row.get("ticker") or not row.get("ex_dividend_date"):
+            continue
+        region = event_region(row)
+        key = ("US" if region == "US" else row.get("mic") or row.get("market"), row["ticker"])
+        official_dates[key].add(row["ex_dividend_date"])
     ordered = sorted(rows, key=lambda row: (
-        row.get("cash_amount") is None, source_priority[row.get("source", "Massive")]
+        bool(row.get("date_status")), row.get("cash_amount") is None,
+        source_priority[row.get("source", "Massive")]
     ))
     for row in ordered:
         ticker = row.get("ticker")
@@ -306,8 +314,15 @@ def build_events(rows, tickers, world_reference, instruments, start, end):
             continue
         source = row.get("source", "Massive")
         mic = row.get("mic")
-        region = row.get("region") or ("US" if source == "Massive" else REGION_BY_MIC.get(mic))
-        listing_date = ("US" if region == "US" else mic or row.get("market"), ticker, ex_date)
+        region = event_region(row)
+        listing = ("US" if region == "US" else mic or row.get("market"), ticker)
+        if row.get("date_status") in {"estimated", "conditional"}:
+            window = 3 if row["date_status"] == "estimated" else 1
+            forecast_date = date.fromisoformat(ex_date)
+            if any((forecast_date + timedelta(days=offset)).isoformat() in official_dates[listing]
+                   for offset in range(-window, window + 1)):
+                continue
+        listing_date = (*listing, ex_date)
         if chosen_sources.setdefault(listing_date, source) != source:
             continue
         amount = row.get("cash_amount")
@@ -334,10 +349,15 @@ def build_events(rows, tickers, world_reference, instruments, start, end):
             "listing_currency": reference.get("currency"),
             "distribution_type": row.get("distribution_type"),
             "source": source, "source_url": row.get("source_url"), "scheduled": bool(row.get("scheduled")),
+            "date_status": row.get("date_status"),
             "reference_close": row.get("reference_close"),
             "instruments": instruments.get(listing_key(region, ticker), []) if region else [],
         })
     return sorted(events, key=lambda event: (event["ex_date"], event["ticker"], event["market"] or ""))
+
+
+def event_region(row):
+    return row.get("region") or ("US" if row.get("source", "Massive") == "Massive" else REGION_BY_MIC.get(row.get("mic")))
 
 
 async def load_calendar(start: date, end: date):

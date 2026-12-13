@@ -60,6 +60,8 @@ function payoutRatio(event, close) {
 }
 
 function chipValue(event, close) {
+  if (event.date_status === "estimated") return "прогноз";
+  if (event.date_status === "conditional") return "если будет";
   if (event.scheduled) return "по плану";
   const ratio = payoutRatio(event, close);
   if (ratio == null) return amountLabel(event);
@@ -123,14 +125,18 @@ function updateMarkets(events) {
 }
 
 function showDay(day, events) {
-  byId("day-title").textContent = dayFormat.format(day);
+  byId("day-title").textContent = `Экс-дата · ${dayFormat.format(day)}`;
   const details = events.map((event) => {
     const article = element("article", "", "event-detail");
     const label = [event.ticker, event.name].filter(Boolean).join(" · ");
     article.append(element("strong", label));
     article.append(element("p", [categories[event.asset_type], event.market, event.country, distributions[event.distribution_type]].filter(Boolean).join(" · ")));
-    article.append(element("p", event.scheduled ? "Дата по расписанию. Сумма выплаты не подтверждена." :
-      event.amount == null ? "Нет данных о сумме выплаты" : `Выплата на одну бумагу · ${amountLabel(event)}`));
+    const dateNote = {
+      estimated: "Прогноз экс-даты. Эмитент пока не подтвердил её.",
+      conditional: "Дата из расписания на случай дополнительного распределения. Выплата не объявлена.",
+    }[event.date_status];
+    article.append(element("p", dateNote || (event.scheduled ? "Экс-дата по расписанию. Сумма выплаты не подтверждена." :
+      event.amount == null ? "Нет данных о сумме выплаты" : `Выплата на одну бумагу · ${amountLabel(event)}`)));
     if (event.pay_date) {
       article.append(element("p", `Дата выплаты · ${dayFormat.format(new Date(event.pay_date + "T12:00:00"))}`));
     }
@@ -156,7 +162,7 @@ function showDay(day, events) {
       article.append(list);
     }
     if (event.source_url) {
-      const link = element("a", event.source);
+      const link = element("a", event.date_status === "estimated" ? "Источник прогноза" : event.source);
       link.href = event.source_url;
       article.append(link);
     } else if (event.source) {

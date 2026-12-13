@@ -12,7 +12,7 @@ ORCL,ORCL,XNYS,NYSE,США,US,stock,Oracle
 ARTY,ARTY,ARCX,NYSE Arca,США,US,etf,iShares Future AI & Tech ETF
 EWT,EWT,ARCX,NYSE Arca,США,US,etf,iShares MSCI Taiwan ETF
 URNM,URNM,ARCX,NYSE Arca,США,US,etf,Sprott Uranium Miners ETF
-KWEB,KWEB,ARCX,NYSE Arca,США,US,etf,KraneShares CSI China Internet ETF
+KWEB,KWEB,XNYS,NYSE,США,US,etf,KraneShares CSI China Internet ETF
 GDX,GDX,ARCX,NYSE Arca,США,US,etf,VanEck Gold Miners ETF
 XLU,XLU,ARCX,NYSE Arca,США,US,etf,Utilities Select Sector SPDR Fund
 SQQQ,SQQQ,XNAS,Nasdaq,США,US,etf,ProShares UltraPro Short QQQ

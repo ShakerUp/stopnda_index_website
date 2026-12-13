@@ -163,10 +163,12 @@ def read_events_file(path, start, end, closes, source):
             ticker, mic = entry["ticker"].strip().upper(), entry["mic"].strip().upper()
             currency = entry["currency"].strip()
             amount = float(entry["amount"]) if entry["amount"].strip() else None
+            date_status = (entry.get("date_status") or "").strip()
             source_url = (BINANCE_CALENDAR_URL if source == "Binance Stock Calendar"
                           else entry["source_url"].strip())
             parsed = urlsplit(source_url)
             if (not ticker or len(mic) != 4 or entry["asset_type"] not in {"stock", "etf", "other"}
+                    or date_status not in {"", "estimated", "conditional"}
                     or parsed.scheme != "https" or not parsed.hostname
                     or (amount is not None and (not math.isfinite(amount) or amount <= 0 or not currency))):
                 raise ValueError("Invalid dividend announcement")
@@ -178,7 +180,7 @@ def read_events_file(path, start, end, closes, source):
                 "asset_type": entry["asset_type"], "ex_dividend_date": ex_date.isoformat(),
                 "cash_amount": amount, "currency": currency, "source": source,
                 "source_url": source_url, "reference_close": history.get(session),
-                "scheduled": amount is None,
+                "scheduled": amount is None, "date_status": date_status or None,
             })
     return rows
 

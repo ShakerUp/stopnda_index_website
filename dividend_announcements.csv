@@ -1,4 +1,4 @@
-ticker,mic,market,country,region,asset_type,name,ex_date,amount,currency,source_url
+ticker,mic,market,country,region,asset_type,name,ex_date,amount,currency,source_url,date_status
 MC,XPAR,Euronext Paris,Франция,FR,stock,LVMH,2026-12-01,5.50,EUR,https://www.lvmh.com/en/publications/2026-interim-dividend
 LQD,ARCX,NYSE Arca,США,US,etf,iShares iBoxx Investment Grade Corporate Bond ETF,2026-12-01,0.439215,USD,https://www.ishares.com/us/products/overview-v3-ishares-fund-data?portfolioId=239566&seoSlug=ishares-iboxx-investment-grade-corporate-bond-etf
 JEPQ,XNAS,Nasdaq,США,US,etf,JPMorgan Nasdaq Equity Premium Income ETF,2026-12-01,,,https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/supplemental/income-distribution-rates/jpmorgan-etfs-2026-distribution-notice.pdf
@@ -21,3 +21,6 @@ APD,XNYS,NYSE,США,US,stock,Air Products and Chemicals,2027-01-04,1.81,USD,htt
 CSCO,XNAS,Nasdaq,США,US,stock,Cisco Systems,2027-01-04,0.42,USD,https://investor.cisco.com/financials/quarterly-results/
 CMCSA,XNAS,Nasdaq,США,US,stock,Comcast,2027-01-06,0.33,USD,https://www.cmcsa.com/node/46261/pdf
 VZ,XNYS,NYSE,США,US,stock,Verizon,2027-01-08,0.7075,USD,https://www.verizon.com/about/news/verizon-declares-quarterly-dividend-december-3-2026
+KWEB,XNYS,NYSE,США,US,etf,KraneShares CSI China Internet ETF,2026-12-21,,,https://www.tipranks.com/etf/kweb/dividends,estimated
+NVD,XNAS,Nasdaq,США,US,etf,GraniteShares 2x Short NVDA Daily ETF,2026-12-28,,,https://www.tipranks.com/etf/nvd/dividends,estimated
+LQD,ARCX,NYSE Arca,США,US,etf,iShares iBoxx Investment Grade Corporate Bond ETF,2026-12-30,,,https://www.ishares.com/us/literature/shareholder-letters/isharesandblackrocketfsdistributionschedule.pdf#page=2,conditional
