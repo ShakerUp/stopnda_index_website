@@ -2,6 +2,8 @@ import os
 import sys
 import time
 import asyncio
+import re
+from datetime import date
 from typing import Dict, Tuple, Any
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
@@ -18,6 +20,7 @@ from gate_index import get_gate_live_data
 from bitget_index import get_bitget_live_data
 from bybit_index import get_bybit_live_data
 from okx_index import get_okx_live_data
+from dividends import EXCHANGES, DividendDataUnavailable, load_calendar, load_dividend_close
 
 load_dotenv()
 
@@ -143,6 +146,35 @@ async def route_index(request: Request):
 @app.get("/api/check-auth")
 async def api_check_auth():
     return {"authorized": True}
+
+
+@app.get("/dividends", response_class=HTMLResponse)
+async def route_dividends(request: Request):
+    return templates.TemplateResponse(
+        request=request, name="dividends.html", context={"exchanges": EXCHANGES}
+    )
+
+
+@app.get("/api/dividends")
+async def api_dividends(start: date, end: date):
+    if start.year < 2000 or end.year > 2100 or not 0 <= (end - start).days <= 41:
+        raise HTTPException(status_code=400, detail="Выберите период до 42 дней в пределах 2000–2100 годов.")
+    try:
+        return await load_calendar(start, end)
+    except DividendDataUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/api/dividends/close")
+async def api_dividend_close(ticker: str, mic: str = "", us_listing: bool = False):
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9. &-]{0,23}", ticker.upper()) or (
+        mic and not re.fullmatch(r"[A-Z0-9]{4}", mic)
+    ):
+        raise HTTPException(status_code=400, detail="Некорректный тикер или код рынка.")
+    try:
+        return await load_dividend_close(ticker.upper(), mic, us_listing)
+    except DividendDataUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/api/metrics")

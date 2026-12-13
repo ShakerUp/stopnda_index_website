@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Index Calc</title>
+    <link rel="stylesheet" href="/static/dividends.css" />
     <link rel="icon" type="image/png" href="/static/icon.png" />
 
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -89,6 +90,7 @@
 
   <!-- max-w-screen-2xl убирает ограничение в 1024px, px-3 — минимальные боковые отступы -->
   <body class="p-3 md:px-25 max-w-screen-2xl mx-auto space-y-3">
+    {% include "site_nav.html" %}
     <div
       class="flex justify-between items-center bg-gray-950/50 border border-gray-800 rounded-lg p-2 px-3 shadow-sm"
     >

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дивидендный календарь · Index Calc</title>
+  <link rel="icon" href="/static/icon.png">
+  <link rel="stylesheet" href="/static/dividends.css">
+  <script defer src="/static/dividends.js"></script>
+</head>
+<body class="dividend-page">
+  {% include "site_nav.html" %}
+  <main>
+    <header class="dividend-heading">
+      <div>
+        <h1>Дивидендный календарь</h1>
+        <p>Экс-дивидендные даты акций, ETF и других бумаг</p>
+      </div>
+      <div class="month-controls">
+        <button id="previous" type="button" aria-label="Предыдущий месяц">‹</button>
+        <button id="today" type="button">Сегодня</button>
+        <button id="next" type="button" aria-label="Следующий месяц">›</button>
+      </div>
+    </header>
+
+    <section class="calendar-panel" aria-labelledby="month">
+      <div class="calendar-toolbar">
+        <h2 id="month"></h2>
+        <div class="calendar-filters">
+          <input id="ticker" type="search" placeholder="Тикер или название" aria-label="Тикер или название">
+          <select id="type" aria-label="Тип актива">
+            <option value="">Все активы</option>
+            <option value="stock">Акции</option>
+            <option value="etf">ETF</option>
+            <option value="other">Другие / без категории</option>
+          </select>
+          <select id="market" aria-label="Рынок листинга">
+            <option value="">Все рынки листинга</option>
+          </select>
+          <select id="exchange" aria-label="Криптобиржа">
+            <option value="">Все криптобиржи</option>
+            {% for exchange in exchanges %}
+            <option>{{ exchange }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="calendar-feedback">
+        <p id="status" role="status">Загрузка календаря…</p>
+        <button id="retry" type="button" hidden>Повторить</button>
+      </div>
+      <div class="calendar-scroll" tabindex="0" role="region" aria-label="Календарная сетка">
+        <div class="calendar-week" aria-hidden="true">
+          <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+        </div>
+        <div class="calendar-grid" id="calendar"></div>
+      </div>
+      <footer class="calendar-note">
+        Процент показывает долю одной выплаты от цены бумаги.
+        Криптобиржи показывают связанные инструменты.
+        <span>Источники:
+          <a href="https://twelvedata.com/docs/fundamentals/dividends-calendar">Twelve Data</a>
+          · <a href="https://massive.com/docs/rest/stocks/corporate-actions/dividends">Massive</a>
+          · <a href="https://ranaroussi.github.io/yfinance/">Yahoo Finance (личный режим)</a>
+        </span>
+      </footer>
+    </section>
+  </main>
+  <dialog id="day-dialog" aria-labelledby="day-title">
+    <header>
+      <h2 id="day-title"></h2>
+      <form method="dialog"><button aria-label="Закрыть">×</button></form>
+    </header>
+    <div id="day-events"></div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,33 @@
+yahoo_symbol,ticker,mic,market,country,region,asset_type,name
+ALB,ALB,XNYS,NYSE,США,US,stock,Albemarle
+DIS,DIS,XNYS,NYSE,США,US,stock,Walt Disney
+GFS,GFS,XNAS,Nasdaq,США,US,stock,GlobalFoundries
+PBR,PBR,XNYS,NYSE,США,US,stock,Petrobras ADR
+APD,APD,XNYS,NYSE,США,US,stock,Air Products and Chemicals
+CSCO,CSCO,XNAS,Nasdaq,США,US,stock,Cisco Systems
+CMCSA,CMCSA,XNAS,Nasdaq,США,US,stock,Comcast
+VZ,VZ,XNYS,NYSE,США,US,stock,Verizon
+T,T,XNYS,NYSE,США,US,stock,AT&T
+ORCL,ORCL,XNYS,NYSE,США,US,stock,Oracle
+ARTY,ARTY,ARCX,NYSE Arca,США,US,etf,iShares Future AI & Tech ETF
+EWT,EWT,ARCX,NYSE Arca,США,US,etf,iShares MSCI Taiwan ETF
+URNM,URNM,ARCX,NYSE Arca,США,US,etf,Sprott Uranium Miners ETF
+KWEB,KWEB,ARCX,NYSE Arca,США,US,etf,KraneShares CSI China Internet ETF
+GDX,GDX,ARCX,NYSE Arca,США,US,etf,VanEck Gold Miners ETF
+XLU,XLU,ARCX,NYSE Arca,США,US,etf,Utilities Select Sector SPDR Fund
+SQQQ,SQQQ,XNAS,Nasdaq,США,US,etf,ProShares UltraPro Short QQQ
+NVD,NVD,XNAS,Nasdaq,США,US,etf,GraniteShares 2x Short NVDA Daily ETF
+YINN,YINN,ARCX,NYSE Arca,США,US,etf,Direxion Daily FTSE China Bull 3X Shares
+JEPQ,JEPQ,XNAS,Nasdaq,США,US,etf,JPMorgan Nasdaq Equity Premium Income ETF
+LQD,LQD,ARCX,NYSE Arca,США,US,etf,iShares iBoxx Investment Grade Corporate Bond ETF
+005930.KS,005930,XKRX,KRX,Южная Корея,KR,stock,Samsung Electronics
+069500.KS,069500,XKRX,KRX,Южная Корея,KR,etf,KODEX 200
+0700.HK,0700,XHKG,HKEX,Гонконг,HK,stock,Tencent
+2800.HK,2800,XHKG,HKEX,Гонконг,HK,etf,Tracker Fund of Hong Kong
+7203.T,7203,XTKS,Tokyo Stock Exchange,Япония,JP,stock,Toyota
+1306.T,1306,XTKS,Tokyo Stock Exchange,Япония,JP,etf,NEXT FUNDS TOPIX ETF
+VWRL.L,VWRL,XLON,London Stock Exchange,Великобритания,GB,etf,Vanguard FTSE All-World UCITS ETF
+SHEL.L,SHEL,XLON,London Stock Exchange,Великобритания,GB,stock,Shell
+MC.PA,MC,XPAR,Euronext Paris,Франция,FR,stock,LVMH
+RY.TO,RY,XTSE,Toronto Stock Exchange,Канада,CA,stock,Royal Bank of Canada
+BHP.AX,BHP,XASX,ASX,Австралия,AU,stock,BHP Group
