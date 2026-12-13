@@ -361,18 +361,13 @@ async def load_calendar(start: date, end: date):
         announcements = await asyncio.to_thread(read_announcements, start, end, closes)
     except REQUEST_ERRORS:
         announcements = None
-    announcements_configured = bool(os.getenv("DIVIDENDS_ANNOUNCEMENTS_CSV"))
-    source_status["Объявления эмитентов"] = (
-        "disabled" if not announcements_configured else "unavailable" if announcements is None else "live"
-    )
+    source_status["Объявления эмитентов"] = "unavailable" if announcements is None else "live"
     rows.extend(announcements or ())
-    if not providers and not yahoo_enabled() and not announcements_configured:
+    if yahoo is None and not announcements and all(result is None for result, _ in responses.values()):
         raise DividendDataUnavailable(
-            "Источники выплат отключены в настройках сервера."
+            "За этот период нет локальных объявлений. Yahoo Finance "
+            + ("недоступен с сервера." if yahoo_enabled() else "отключён на сервере.")
         )
-    if (yahoo is None and not (announcements_configured and announcements is not None)
-            and all(result is None for result, _ in responses.values())):
-        raise DividendDataUnavailable("Источники выплат недоступны. Попробуйте позже.")
 
     reference, *listings = await asyncio.gather(
         ticker_cache.get("tickers", fetch_tickers),
@@ -401,4 +396,5 @@ async def load_calendar(start: date, end: date):
         "world_reference_status": world_reference_status, "exchange_status": exchange_status,
         "watchlist_size": watchlist_size, "unavailable_symbols": unavailable_symbols,
         "unavailable_schedules": unavailable_schedules,
+        "announcements_count": len(announcements or ()),
     }

@@ -1,0 +1,11 @@
+ticker,mic,market,country,region,asset_type,name,ex_date,amount,currency,source_url
+MC,XPAR,Euronext Paris,Франция,FR,stock,LVMH,2026-12-01,5.50,EUR,https://www.lvmh.com/en/publications/2026-interim-dividend
+LQD,ARCX,NYSE Arca,США,US,etf,iShares iBoxx Investment Grade Corporate Bond ETF,2026-12-01,0.439215,USD,https://www.ishares.com/us/products/overview-v3-ishares-fund-data?portfolioId=239566&seoSlug=ishares-iboxx-investment-grade-corporate-bond-etf
+JEPQ,XNAS,Nasdaq,США,US,etf,JPMorgan Nasdaq Equity Premium Income ETF,2026-12-01,,,https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/supplemental/income-distribution-rates/jpmorgan-etfs-2026-distribution-notice.pdf
+ARTY,ARCX,NYSE Arca,США,US,etf,iShares Future AI & Tech ETF,2026-12-15,,,https://www.ishares.com/us/literature/shareholder-letters/isharesandblackrocketfsdistributionschedule.pdf#page=4
+EWT,ARCX,NYSE Arca,США,US,etf,iShares MSCI Taiwan ETF,2026-12-15,,,https://www.ishares.com/us/literature/shareholder-letters/isharesandblackrocketfsdistributionschedule.pdf#page=5
+DIS,XNYS,NYSE,США,US,stock,Walt Disney,2026-12-16,1.00,USD,https://investors.thewaltdisneycompany.com/news/news-details/2026/The-Walt-Disney-Company-Declares-Cash-Dividend-of-2-00-Per-Share/default.aspx
+VWRL,XLON,London Stock Exchange,Великобритания,GB,etf,Vanguard FTSE All-World UCITS ETF,2026-12-17,,,https://fund-docs.vanguard.com/etf-distribution-schedule-vam.pdf
+ALB,XNYS,NYSE,США,US,stock,Albemarle,2026-12-18,0.41,USD,https://investors.albemarle.com/news-and-events/news/news-details/2026/Albemarle-Announces-Quarterly-Common-Stock-Dividend-c68f5a3ae/default.aspx
+GFS,XNAS,Nasdaq,США,US,stock,GlobalFoundries,2026-12-22,0.12,USD,https://investors.gf.com/news-releases/news-release-details/globalfoundries-reports-third-quarter-2026-financial-results
+JEPQ,XNAS,Nasdaq,США,US,etf,JPMorgan Nasdaq Equity Premium Income ETF,2026-12-31,,,https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/supplemental/income-distribution-rates/jpmorgan-etfs-2026-distribution-notice.pdf

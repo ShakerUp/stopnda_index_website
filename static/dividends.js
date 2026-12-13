@@ -193,6 +193,10 @@ function render() {
     if (sources["Twelve Data"] === "unavailable") messages.push("Twelve Data недоступен");
     if (sources["Yahoo Finance"] === "unavailable") messages.push("Yahoo Finance недоступен");
     if (sources["Объявления эмитентов"] === "unavailable") messages.push("Не удалось прочитать файл объявлений");
+    if (calendar.announcements_count && !calendar.watchlist_size
+        && sources["Massive"] !== "live" && sources["Twelve Data"] !== "live") {
+      messages.push("Показаны объявления и расписания эмитентов");
+    }
     if (!calendar.watchlist_size && sources["Twelve Data"] !== "live" && sources["Twelve Data"] !== "stale" && sources["Massive"] === "live") {
       messages.push("Автоматический календарь · рынок США");
     }

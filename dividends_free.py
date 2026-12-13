@@ -1,11 +1,14 @@
 import csv
+import json
 import logging
 import math
 import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlencode, urlsplit
+from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 ROOT = Path(__file__).resolve().parent
@@ -35,18 +38,54 @@ def read_watchlist():
     return rows
 
 
+def yahoo_chart(symbol, first, last):
+    params = urlencode({
+        "period1": int(datetime.combine(first, datetime.min.time(), timezone.utc).timestamp()),
+        "period2": int(datetime.combine(last, datetime.max.time(), timezone.utc).timestamp()),
+        "interval": "1d", "events": "div",
+    })
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(symbol, safe='')}?{params}"
+    request = Request(url, headers={"Accept": "application/json", "User-Agent": "Mozilla/5.0"})
+    with urlopen(request, timeout=5) as response:
+        chart = json.load(response)["chart"]
+    if not chart.get("result"):
+        raise ValueError("Yahoo Finance chart is unavailable")
+    result = chart["result"][0]
+    meta = result["meta"]
+    try:
+        market_tz = ZoneInfo(meta["exchangeTimezoneName"])
+    except (KeyError, ZoneInfoNotFoundError):
+        market_tz = timezone(timedelta(seconds=meta["gmtoffset"]))
+    bars = {}
+    timestamps = result.get("timestamp", [])
+    for timestamp, close in zip(timestamps, result["indicators"]["quote"][0]["close"]):
+        session = datetime.fromtimestamp(timestamp, market_tz).date()
+        bars[session] = {"Close": close}
+    for dividend in result.get("events", {}).get("dividends", {}).values():
+        session = datetime.fromtimestamp(dividend["date"], market_tz).date()
+        bar = bars.setdefault(session, {})
+        bar["Dividends"] = bar.get("Dividends", 0) + dividend["amount"]
+    return sorted(bars.items()), meta.get("currency")
+
+
 def fetch_yahoo_symbol(yf, instrument, start, end, today):
-    ticker = yf.Ticker(instrument["yahoo_symbol"])
+    symbol = instrument["yahoo_symbol"]
+    ticker = yf.Ticker(symbol) if yf is not None else None
     first = min(start, today) - timedelta(days=14)
     last = min(end, today) + timedelta(days=1)
-    history = ticker.history(start=first.isoformat(), end=last.isoformat(),
-                             auto_adjust=False, actions=True, timeout=7, raise_errors=True)
-    currency = ticker.get_history_metadata().get("currency")
+    try:
+        bars, currency = yahoo_chart(symbol, first, last)
+    except (OSError, KeyError, TypeError, ValueError, IndexError):
+        if ticker is None:
+            raise
+        history = ticker.history(start=first.isoformat(), end=last.isoformat(),
+                                 auto_adjust=False, actions=True, timeout=7, raise_errors=True)
+        bars = ((timestamp.date(), bar) for timestamp, bar in history.sort_index().iterrows())
+        currency = ticker.get_history_metadata().get("currency")
     rows = []
     closes = {}
     prior = None
-    for timestamp, bar in history.sort_index().iterrows():
-        session = timestamp.date()
+    for session, bar in bars:
         amount = bar.get("Dividends", 0)
         if start <= session <= end and amount is not None and math.isfinite(amount) and amount > 0:
             rows.append({
@@ -59,6 +98,8 @@ def fetch_yahoo_symbol(yf, instrument, start, end, today):
             prior = {"price": float(close), "currency": currency, "as_of": session.isoformat()}
         closes[session.isoformat()] = prior
 
+    if end >= today and ticker is None:
+        return rows, closes, True
     if end >= today:
         try:
             ex_date = ticker.calendar.get("Ex-Dividend Date")
@@ -78,8 +119,9 @@ def fetch_yahoo_symbol(yf, instrument, start, end, today):
 def fetch_yahoo_calendar(start, end):
     try:
         import yfinance as yf
-    except ImportError as exc:
-        raise ValueError("yfinance is not installed") from exc
+    except ImportError:
+        LOGGER.info("yfinance is unavailable; using Yahoo Finance chart and issuer schedules")
+        yf = None
 
     watchlist = read_watchlist()
     today = date.today()
@@ -104,14 +146,13 @@ def fetch_yahoo_calendar(start, end):
             if schedule_failed:
                 unavailable_schedules.append(instrument["yahoo_symbol"])
     if len(failures) == len(watchlist):
+        LOGGER.warning("Both Yahoo Finance history paths failed for all %d watchlist listings", len(watchlist))
         raise ValueError("Yahoo Finance returned no watchlist data")
     return rows, closes, failures, unavailable_schedules, len(watchlist)
 
 
 def read_announcements(start, end, closes):
-    config = os.getenv("DIVIDENDS_ANNOUNCEMENTS_CSV")
-    if not config:
-        return []
+    config = os.getenv("DIVIDENDS_ANNOUNCEMENTS_CSV") or ROOT / "dividend_announcements.csv"
     rows = []
     with Path(config).open(encoding="utf-8-sig", newline="") as file:
         for entry in csv.DictReader(file):
