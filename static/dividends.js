@@ -131,6 +131,9 @@ function showDay(day, events) {
     article.append(element("p", [categories[event.asset_type], event.market, event.country, distributions[event.distribution_type]].filter(Boolean).join(" · ")));
     article.append(element("p", event.scheduled ? "Дата по расписанию. Сумма выплаты не подтверждена." :
       event.amount == null ? "Нет данных о сумме выплаты" : `Выплата на одну бумагу · ${amountLabel(event)}`));
+    if (event.pay_date) {
+      article.append(element("p", `Дата выплаты · ${dayFormat.format(new Date(event.pay_date + "T12:00:00"))}`));
+    }
     if (event.amount != null && !event.currency) {
       article.append(element("p", event.listing_currency
         ? `Источник не указал валюту выплаты. Валюта листинга: ${event.listing_currency}`
@@ -195,7 +198,10 @@ function render() {
     if (sources["Twelve Data"] === "unavailable") messages.push("Twelve Data недоступен");
     if (sources["Yahoo Finance"] === "unavailable") messages.push("Yahoo Finance недоступен");
     if (sources["Объявления эмитентов"] === "unavailable") messages.push("Не удалось прочитать файл объявлений");
-    if (sources["Binance Stock Calendar"] === "unavailable") messages.push("Не удалось прочитать импорт Binance");
+    if (sources["Binance Stock Calendar"] === "unavailable") messages.push("Лента выплат Binance недоступна");
+    if (calendar.binance_count) messages.push(`Binance: ${calendar.binance_count} выплат`);
+    if (calendar.binance_failures) messages.push(`Binance не ответил по ${calendar.binance_failures} тикерам`);
+    if (sources["Binance CSV"] === "unavailable") messages.push("Не удалось прочитать импорт Binance");
     if (calendar.announcements_count && !calendar.watchlist_size
         && sources["Massive"] !== "live" && sources["Twelve Data"] !== "live") {
       messages.push("Показаны объявления и расписания эмитентов");

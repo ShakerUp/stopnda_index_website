@@ -191,4 +191,5 @@ def read_announcements(start, end, closes):
 def read_binance_calendar(start, end, closes):
     if not BINANCE_CSV.is_file():
         return []
-    return read_events_file(BINANCE_CSV, start, end, closes, "Binance Stock Calendar")
+    events = read_events_file(BINANCE_CSV, start, end, closes, "Binance Stock Calendar")
+    return [{**event, "source": "Binance CSV"} for event in events]
