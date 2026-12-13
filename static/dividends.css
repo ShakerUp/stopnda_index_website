@@ -42,6 +42,7 @@
 .dividend-heading p, .calendar-feedback, .calendar-note { color: #a4b2c8; }
 .dividend-heading p { margin-top: .35rem; }
 .month-controls, .calendar-filters { display: flex; flex-wrap: wrap; gap: .45rem; }
+.calendar-external { align-self: center; margin-inline-end: .4rem; color: #82dbef; }
 .dividend-page button, .dividend-page select, .dividend-page input {
   border: 1px solid #33425a;
   border-radius: .45rem;

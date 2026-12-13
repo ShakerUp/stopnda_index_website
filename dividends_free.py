@@ -13,6 +13,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 ROOT = Path(__file__).resolve().parent
 LOGGER = logging.getLogger(__name__)
+BINANCE_CALENDAR_URL = "https://www.binance.com/en/stocks/calendar"
+BINANCE_CSV = ROOT / "binance_dividends.csv"
 
 
 def yahoo_enabled():
@@ -151,10 +153,9 @@ def fetch_yahoo_calendar(start, end):
     return rows, closes, failures, unavailable_schedules, len(watchlist)
 
 
-def read_announcements(start, end, closes):
-    config = os.getenv("DIVIDENDS_ANNOUNCEMENTS_CSV") or ROOT / "dividend_announcements.csv"
+def read_events_file(path, start, end, closes, source):
     rows = []
-    with Path(config).open(encoding="utf-8-sig", newline="") as file:
+    with Path(path).open(encoding="utf-8-sig", newline="") as file:
         for entry in csv.DictReader(file):
             ex_date = date.fromisoformat(entry["ex_date"])
             if not start <= ex_date <= end:
@@ -162,7 +163,8 @@ def read_announcements(start, end, closes):
             ticker, mic = entry["ticker"].strip().upper(), entry["mic"].strip().upper()
             currency = entry["currency"].strip()
             amount = float(entry["amount"]) if entry["amount"].strip() else None
-            source_url = entry["source_url"].strip()
+            source_url = (BINANCE_CALENDAR_URL if source == "Binance Stock Calendar"
+                          else entry["source_url"].strip())
             parsed = urlsplit(source_url)
             if (not ticker or len(mic) != 4 or entry["asset_type"] not in {"stock", "etf", "other"}
                     or parsed.scheme != "https" or not parsed.hostname
@@ -174,7 +176,19 @@ def read_announcements(start, end, closes):
                 "ticker": ticker, "mic": mic, "market": entry.get("market"),
                 "name": entry.get("name"), "country": entry.get("country"), "region": entry.get("region"),
                 "asset_type": entry["asset_type"], "ex_dividend_date": ex_date.isoformat(),
-                "cash_amount": amount, "currency": currency, "source": "Объявление эмитента",
+                "cash_amount": amount, "currency": currency, "source": source,
                 "source_url": source_url, "reference_close": history.get(session),
+                "scheduled": amount is None,
             })
     return rows
+
+
+def read_announcements(start, end, closes):
+    path = os.getenv("DIVIDENDS_ANNOUNCEMENTS_CSV") or ROOT / "dividend_announcements.csv"
+    return read_events_file(path, start, end, closes, "Объявление эмитента")
+
+
+def read_binance_calendar(start, end, closes):
+    if not BINANCE_CSV.is_file():
+        return []
+    return read_events_file(BINANCE_CSV, start, end, closes, "Binance Stock Calendar")

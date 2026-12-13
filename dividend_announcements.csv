@@ -9,3 +9,15 @@ VWRL,XLON,London Stock Exchange,Великобритания,GB,etf,Vanguard FTS
 ALB,XNYS,NYSE,США,US,stock,Albemarle,2026-12-18,0.41,USD,https://investors.albemarle.com/news-and-events/news/news-details/2026/Albemarle-Announces-Quarterly-Common-Stock-Dividend-c68f5a3ae/default.aspx
 GFS,XNAS,Nasdaq,США,US,stock,GlobalFoundries,2026-12-22,0.12,USD,https://investors.gf.com/news-releases/news-release-details/globalfoundries-reports-third-quarter-2026-financial-results
 JEPQ,XNAS,Nasdaq,США,US,etf,JPMorgan Nasdaq Equity Premium Income ETF,2026-12-31,,,https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/supplemental/income-distribution-rates/jpmorgan-etfs-2026-distribution-notice.pdf
+URNM,ARCX,NYSE Arca,США,US,etf,Sprott Uranium Miners ETF,2026-12-17,,,https://api.sprott.com/media/gd4eydrl/sprott-etfs-2026-estimated-year-end-distributions.pdf
+GDX,ARCX,NYSE Arca,США,US,etf,VanEck Gold Miners ETF,2026-12-21,,,https://www.vaneck.com/us/en/vaneck-etfs-distributions-schedule-2026.pdf
+XLU,ARCX,NYSE Arca,США,US,etf,Utilities Select Sector SPDR Fund,2026-12-21,,,https://www.ssga.com/library-content/products/fund-data/etfs/us/distribution/SPDR_Dividend_Distribution_Schedule.pdf
+SQQQ,XNAS,Nasdaq,США,US,etf,ProShares UltraPro Short QQQ,2026-12-23,,,https://www.proshares.com/resources/distributions/distribution-schedule
+YINN,ARCX,NYSE Arca,США,US,etf,Direxion Daily FTSE China Bull 3X Shares,2026-12-29,,,https://www.direxion.com/etf-distributions
+LQD,ARCX,NYSE Arca,США,US,etf,iShares iBoxx Investment Grade Corporate Bond ETF,2026-12-18,,,https://www.ishares.com/us/literature/shareholder-letters/isharesandblackrocketfsdistributionschedule.pdf#page=2
+PBR,XNYS,NYSE,США,US,stock,Petrobras ADR,2026-12-23,,,https://agencia.petrobras.com.br/w/institucional/petrobras-aprova-pagamento-de-r-15-3-bilh%C3%B5es-aos-seus-acionistas
+005930,XKRX,KRX,Южная Корея,KR,stock,Samsung Electronics,2026-12-29,,,https://www.samsung.com/sec/ir/reports-disclosures/notices/
+APD,XNYS,NYSE,США,US,stock,Air Products and Chemicals,2027-01-04,1.81,USD,https://investors.airproducts.com/stock-information
+CSCO,XNAS,Nasdaq,США,US,stock,Cisco Systems,2027-01-04,0.42,USD,https://investor.cisco.com/financials/quarterly-results/
+CMCSA,XNAS,Nasdaq,США,US,stock,Comcast,2027-01-06,0.33,USD,https://www.cmcsa.com/node/46261/pdf
+VZ,XNYS,NYSE,США,US,stock,Verizon,2027-01-08,0.7075,USD,https://www.verizon.com/about/news/verizon-declares-quarterly-dividend-december-3-2026

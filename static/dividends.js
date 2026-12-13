@@ -60,6 +60,7 @@ function payoutRatio(event, close) {
 }
 
 function chipValue(event, close) {
+  if (event.scheduled) return "по плану";
   const ratio = payoutRatio(event, close);
   if (ratio == null) return amountLabel(event);
   return `${event.currency ? "" : "≈ "}${percentFormat.format(ratio)}`;
@@ -128,7 +129,8 @@ function showDay(day, events) {
     const label = [event.ticker, event.name].filter(Boolean).join(" · ");
     article.append(element("strong", label));
     article.append(element("p", [categories[event.asset_type], event.market, event.country, distributions[event.distribution_type]].filter(Boolean).join(" · ")));
-    article.append(element("p", event.amount == null ? "Нет данных о сумме выплаты" : `Выплата на одну бумагу · ${amountLabel(event)}`));
+    article.append(element("p", event.scheduled ? "Дата по расписанию. Сумма выплаты не подтверждена." :
+      event.amount == null ? "Нет данных о сумме выплаты" : `Выплата на одну бумагу · ${amountLabel(event)}`));
     if (event.amount != null && !event.currency) {
       article.append(element("p", event.listing_currency
         ? `Источник не указал валюту выплаты. Валюта листинга: ${event.listing_currency}`
@@ -151,7 +153,7 @@ function showDay(day, events) {
       article.append(list);
     }
     if (event.source_url) {
-      const link = element("a", "Объявление эмитента");
+      const link = element("a", event.source);
       link.href = event.source_url;
       article.append(link);
     } else if (event.source) {
@@ -193,6 +195,7 @@ function render() {
     if (sources["Twelve Data"] === "unavailable") messages.push("Twelve Data недоступен");
     if (sources["Yahoo Finance"] === "unavailable") messages.push("Yahoo Finance недоступен");
     if (sources["Объявления эмитентов"] === "unavailable") messages.push("Не удалось прочитать файл объявлений");
+    if (sources["Binance Stock Calendar"] === "unavailable") messages.push("Не удалось прочитать импорт Binance");
     if (calendar.announcements_count && !calendar.watchlist_size
         && sources["Massive"] !== "live" && sources["Twelve Data"] !== "live") {
       messages.push("Показаны объявления и расписания эмитентов");

@@ -9,7 +9,7 @@ from datetime import date
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-from dividends_free import fetch_yahoo_calendar, read_announcements, yahoo_enabled
+from dividends_free import fetch_yahoo_calendar, read_announcements, read_binance_calendar, yahoo_enabled
 
 
 MASSIVE = "https://api.massive.com"
@@ -291,7 +291,8 @@ def build_events(rows, tickers, world_reference, instruments, start, end):
     events = []
     seen = set()
     start_key, end_key = start.isoformat(), end.isoformat()
-    source_priority = {"Объявление эмитента": 0, "Massive": 1, "Twelve Data": 2, "Yahoo Finance": 3}
+    source_priority = {"Объявление эмитента": 0, "Massive": 1, "Twelve Data": 2,
+                       "Binance Stock Calendar": 3, "Yahoo Finance": 4}
     chosen_sources = {}
     ordered = sorted(rows, key=lambda row: (
         row.get("cash_amount") is None, source_priority[row.get("source", "Massive")]
@@ -329,7 +330,7 @@ def build_events(rows, tickers, world_reference, instruments, start, end):
             "ex_date": ex_date, "amount": amount, "currency": currency,
             "listing_currency": reference.get("currency"),
             "distribution_type": row.get("distribution_type"),
-            "source": source, "source_url": row.get("source_url"),
+            "source": source, "source_url": row.get("source_url"), "scheduled": bool(row.get("scheduled")),
             "reference_close": row.get("reference_close"),
             "instruments": instruments.get(listing_key(region, ticker), []) if region else [],
         })
@@ -363,7 +364,15 @@ async def load_calendar(start: date, end: date):
         announcements = None
     source_status["Объявления эмитентов"] = "unavailable" if announcements is None else "live"
     rows.extend(announcements or ())
-    if yahoo is None and not announcements and all(result is None for result, _ in responses.values()):
+    try:
+        binance_events = await asyncio.to_thread(read_binance_calendar, start, end, closes)
+    except REQUEST_ERRORS:
+        binance_events = None
+    source_status["Binance Stock Calendar"] = (
+        "unavailable" if binance_events is None else "live" if binance_events else "disabled"
+    )
+    rows.extend(binance_events or ())
+    if yahoo is None and not rows and all(result is None for result, _ in responses.values()):
         raise DividendDataUnavailable(
             "За этот период нет локальных объявлений. Yahoo Finance "
             + ("недоступен с сервера." if yahoo_enabled() else "отключён на сервере.")
